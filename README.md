@@ -36,3 +36,4 @@ F:\Unity\CLI\bin\unity.exe auth login
 - [Steam 小游戏可行性方案](docs/steam-game-plan.md)
 - [捏捏网店 MVP 最简化执行方案](docs/mvp-plan.md)
 - [两周 Demo 技术方案与开发软件清单](docs/two-week-demo-tech-plan.md)
+- [研发进度日志](docs/dev-progress.md)
