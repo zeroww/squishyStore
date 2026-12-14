@@ -1,0 +1,40 @@
+# Unity generated
+[Ss]queezeDemo/[Ll]ibrary/
+[Ss]queezeDemo/[Tt]emp/
+[Ss]queezeDemo/[Oo]bj/
+[Ss]queezeDemo/[Bb]uild/
+[Ss]queezeDemo/[Bb]uilds/
+[Ss]queezeDemo/[Ll]ogs/
+[Ss]queezeDemo/[Uu]ser[Ss]ettings/
+[Ss]queezeDemo/[Mm]emoryCaptures/
+[Ss]queezeDemo/[Rr]ecordings/
+
+# IDE / generated project files
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.unityproj
+*.suo
+*.tmp
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local staging / temporary files
+.staging/
+tmp/
+temp/

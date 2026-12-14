@@ -1,0 +1,30 @@
+{
+  "moldBonus": 3,
+  "fillings": [
+    { "id": "cream", "name": "奶油", "cost": 5, "baseValue": 10, "tags": ["软糯"], "color": "#FFF3D6" },
+    { "id": "jam", "name": "果酱", "cost": 7, "baseValue": 14, "tags": ["爆浆"], "color": "#E9485A" },
+    { "id": "crunch", "name": "脆珠馅", "cost": 9, "baseValue": 17, "tags": ["脆"], "color": "#F0A24A" },
+    { "id": "mochi", "name": "麻糬", "cost": 10, "baseValue": 19, "tags": ["拉丝"], "color": "#E8D2B5" }
+  ],
+  "addons": [
+    { "id": "none", "name": "无", "cost": 0, "baseValue": 0, "tags": [] },
+    { "id": "crunch", "name": "脆珠", "cost": 4, "baseValue": 8, "tags": ["脆"], "color": "#F5B041" },
+    { "id": "glitter", "name": "闪粉", "cost": 4, "baseValue": 8, "tags": ["闪"], "color": "#FFE066" },
+    { "id": "stretch", "name": "拉丝糖", "cost": 5, "baseValue": 9, "tags": ["拉丝"], "color": "#F7E2C6" }
+  ],
+  "decos": [
+    { "id": "none", "name": "无", "cost": 0, "baseValue": 0, "tags": [] },
+    { "id": "shell", "name": "脆壳糖衣", "cost": 3, "baseValue": 8, "tags": ["脆"], "color": "#F7D9E3" },
+    { "id": "candy", "name": "彩色糖粒", "cost": 4, "baseValue": 8, "tags": ["闪"], "color": "#FFB703" }
+  ],
+  "bags": [
+    { "id": "clear", "name": "透明脆袋", "cost": 3, "baseValue": 6, "tags": [], "bagSound": "crisp", "color": "#BFE8FF" },
+    { "id": "frosted", "name": "磨砂袋", "cost": 4, "baseValue": 7, "tags": [], "bagSound": "muffled", "color": "#D9D9E8" }
+  ],
+  "presets": [
+    { "name": "脆壳爆浆", "filling": "jam", "addon": "none", "deco": "shell", "bag": "clear" },
+    { "name": "拉丝闪粉", "filling": "mochi", "addon": "glitter", "deco": "candy", "bag": "frosted" },
+    { "name": "软糯", "filling": "cream", "addon": "none", "deco": "none", "bag": "clear" },
+    { "name": "极脆", "filling": "crunch", "addon": "crunch", "deco": "shell", "bag": "clear" }
+  ]
+}

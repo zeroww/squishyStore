@@ -1,11 +1,35 @@
-﻿# squishyStore
+# squishyStore
 
 捏捏网店小游戏项目，目标平台为 Steam。
 
-## 当前阶段
+## Unity Demo 工程
 
-- 玩法与 MVP 方案已完成
-- 下一步：两周“试捏评分”Demo 原型
+- 工程目录：[SqueezeDemo](SqueezeDemo/)
+- 引擎：Unity 6000.3.30f1（Unity 6.3 LTS）
+- 编辑器位置：`F:\Unity\Editors\6000.3.30f1\Editor\Unity.exe`
+- Unity CLI：`F:\Unity\CLI\bin\unity.exe`
+
+### 打开方式
+
+1. 用 Unity Hub 或 Unity Editor 打开 `SqueezeDemo`
+2. 打开 `Assets/Scenes/SampleScene.unity`
+3. 点击 Play
+
+首次打开需要登录 Unity 账号并激活许可证。命令行登录：
+
+```powershell
+F:\Unity\CLI\bin\unity.exe auth login
+```
+
+原型使用运行时引导自动创建 3D 场景和 UI，不需要手动拖拽对象。
+
+### 当前 Demo 范围
+
+- 圆馒头 × 4 种主馅 × 3 种加料 × 2 种装饰 × 2 种袋子
+- 试捏事件：袋响 + 脆 / 爆浆 / 拉丝 / 软糯 / 闪
+- 试捏判定、评分、建议单价
+- 程序化占位音效
+- 详细说明见 [SqueezeDemo/README.md](SqueezeDemo/README.md)
 
 ## 文档
 
