@@ -16,6 +16,8 @@ namespace SqueezeDemo
             public string tag;
             public string displayName;
             public bool isBag;
+            public float threshold;
+            public bool triggered;
         }
 
         private class EventResult
@@ -77,6 +79,21 @@ namespace SqueezeDemo
         private int _comboBonus;
         private float _runStartTime;
 
+        private const float SqueezeSessionSeconds = 15f;
+        private const int SqueezeLayer = 8;
+
+        private bool _pressing;
+        private float _squeezeAmount;
+        private float _maxSqueeze;
+        private Vector3 _hitPoint;
+        private Vector3 _hitNormal;
+        private GameObject _finger;
+        private GameObject _hitbox;
+        private AudioSource _bagLoopSource;
+        private AudioSource _materialLoopSource;
+        private Dictionary<string, AudioClip> _loops;
+        private bool _loopsPlaying;
+
         private void Awake()
         {
             Application.targetFrameRate = 60;
@@ -134,11 +151,11 @@ namespace SqueezeDemo
             _camera = cameraGo.GetComponent<Camera>();
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = new Color(0.12f, 0.1f, 0.16f, 1f);
-            _camera.fieldOfView = 35f;
+            _camera.fieldOfView = 30f;
             _camera.nearClipPlane = 0.1f;
             _camera.farClipPlane = 50f;
-            cameraGo.transform.position = new Vector3(0f, 1.55f, -3.3f);
-            cameraGo.transform.LookAt(new Vector3(0f, 0.65f, 0f));
+            cameraGo.transform.position = new Vector3(0f, 1.2f, -2.9f);
+            cameraGo.transform.LookAt(new Vector3(0f, 0.6f, 0f));
             _cameraBasePosition = cameraGo.transform.position;
 
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -168,10 +185,21 @@ namespace SqueezeDemo
             _bun.name = "SqueezeBun";
             _bun.transform.position = new Vector3(0f, 0.55f, 0f);
             _bun.transform.localScale = new Vector3(1.25f, 1.05f, 1.25f);
-            _bunMaterial = CreateMaterial(new Color(0.95f, 0.83f, 0.68f, 1f), 0.2f);
+            _bun.GetComponent<MeshFilter>().sharedMesh = CreateBunMesh(48, 32, 0.5f);
+            _bunMaterial = CreateMaterial(new Color(0.95f, 0.83f, 0.68f, 1f), 0.5f);
             _bun.GetComponent<MeshRenderer>().sharedMaterial = _bunMaterial;
+            RemoveCollider(_bun);
             _body = _bun.AddComponent<SqueezeBody>();
             _body.Initialize();
+
+            var hitboxGo = new GameObject("SqueezeHitbox");
+            hitboxGo.layer = SqueezeLayer;
+            hitboxGo.transform.SetParent(_bun.transform, false);
+            var hitbox = hitboxGo.AddComponent<SphereCollider>();
+            hitbox.center = Vector3.zero;
+            hitbox.radius = 0.5f;
+            hitbox.isTrigger = true;
+            _hitbox = hitboxGo;
 
             _shell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             _shell.name = "CrispShell";
@@ -182,7 +210,16 @@ namespace SqueezeDemo
             _shellMaterial = CreateMaterial(new Color(0.95f, 0.77f, 0.82f, 1f), 0.45f);
             _shellRenderer.sharedMaterial = _shellMaterial;
             RemoveCollider(_shell);
-            RemoveCollider(_bun);
+            _shell.SetActive(false);
+
+            _finger = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            _finger.name = "PressFinger";
+            _finger.transform.SetParent(transform, false);
+            _finger.transform.localScale = new Vector3(0.075f, 0.18f, 0.075f);
+            _finger.GetComponent<MeshRenderer>().sharedMaterial =
+                CreateMaterial(new Color(0.95f, 0.72f, 0.6f, 1f), 0.35f);
+            RemoveCollider(_finger);
+            _finger.SetActive(false);
 
             _fxRoot = new GameObject("FxRoot").transform;
 
@@ -190,6 +227,57 @@ namespace SqueezeDemo
             _crumbMaterial = CreateMaterial(new Color(0.95f, 0.85f, 0.72f, 1f), 0.15f);
             _sparkleMaterial = CreateMaterial(new Color(1f, 0.9f, 0.4f, 1f), 0.6f);
             _stretchMaterial = CreateMaterial(new Color(0.95f, 0.85f, 0.68f, 1f), 0.5f);
+        }
+
+        private static Mesh CreateBunMesh(int longitudeSegments, int latitudeSegments, float radius)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+
+            for (var y = 0; y <= latitudeSegments; y++)
+            {
+                var v = y / (float)latitudeSegments;
+                var theta = v * Mathf.PI;
+                var sinTheta = Mathf.Sin(theta);
+                var cosTheta = Mathf.Cos(theta);
+
+                for (var x = 0; x <= longitudeSegments; x++)
+                {
+                    var u = x / (float)longitudeSegments;
+                    var phi = u * Mathf.PI * 2f;
+                    var direction = new Vector3(
+                        sinTheta * Mathf.Cos(phi),
+                        cosTheta,
+                        sinTheta * Mathf.Sin(phi));
+                    vertices.Add(direction * radius);
+                    normals.Add(direction);
+                }
+            }
+
+            for (var y = 0; y < latitudeSegments; y++)
+            {
+                for (var x = 0; x < longitudeSegments; x++)
+                {
+                    var a = y * (longitudeSegments + 1) + x;
+                    var b = a + 1;
+                    var c = a + longitudeSegments + 1;
+                    var d = c + 1;
+                    triangles.Add(a);
+                    triangles.Add(c);
+                    triangles.Add(b);
+                    triangles.Add(b);
+                    triangles.Add(c);
+                    triangles.Add(d);
+                }
+            }
+
+            var mesh = new Mesh { name = "SqueezeBunMesh" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void RemoveCollider(GameObject go)
@@ -225,6 +313,20 @@ namespace SqueezeDemo
             _audioSource.spatialBlend = 0f;
             _audioSource.volume = 0.9f;
             _audio = DemoAudio.BuildLibrary();
+
+            _loops = DemoAudio.BuildLoopLibrary();
+
+            _bagLoopSource = gameObject.AddComponent<AudioSource>();
+            _bagLoopSource.playOnAwake = false;
+            _bagLoopSource.loop = true;
+            _bagLoopSource.spatialBlend = 0f;
+            _bagLoopSource.volume = 0f;
+
+            _materialLoopSource = gameObject.AddComponent<AudioSource>();
+            _materialLoopSource.playOnAwake = false;
+            _materialLoopSource.loop = true;
+            _materialLoopSource.spatialBlend = 0f;
+            _materialLoopSource.volume = 0f;
         }
 
         private void BuildUi()
@@ -308,6 +410,11 @@ namespace SqueezeDemo
         private void SetupVisualsForRecipe()
         {
             StopAllCoroutines();
+            StopLoops();
+            _pressing = false;
+            _squeezeAmount = 0f;
+            _maxSqueeze = 0f;
+            if (_finger != null) _finger.SetActive(false);
             ClearFx();
             ResetCameraShake();
             _body.ResetVisual();
@@ -326,14 +433,17 @@ namespace SqueezeDemo
                 ? decoColor
                 : new Color(0.95f, 0.85f, 0.72f, 1f));
 
-            var hasShell = _recipe.HasTag("脆");
-            _shell.SetActive(hasShell);
-            if (hasShell)
-            {
-                SetMaterialColor(_shellMaterial, _recipe.deco.tags != null && _recipe.deco.tags.Length > 0
+            // P0：暂时不让第二层壳挡住本体，先保证所有配方都能直接看到捏痕。
+            _shell.SetActive(false);
+
+            var hasCrisp = _recipe.HasTag("脆");
+            var bunColor = hasCrisp
+                ? (_recipe.deco.tags != null && _recipe.deco.tags.Length > 0
                     ? decoColor
-                    : new Color(0.95f, 0.77f, 0.82f, 1f));
-            }
+                    : new Color(0.97f, 0.85f, 0.78f, 1f))
+                : new Color(0.95f, 0.83f, 0.68f, 1f);
+            SetMaterialColor(_bunMaterial, bunColor);
+            SetMaterialColor(_shellMaterial, bunColor);
         }
 
         private void ClearFx()
@@ -348,16 +458,29 @@ namespace SqueezeDemo
         private void BuildEvents()
         {
             _events.Clear();
-            _events.Add(new DemoEvent { tag = null, displayName = "袋响", isBag = true });
+            _events.Add(new DemoEvent { tag = null, displayName = "袋响", isBag = true, threshold = 0.15f });
             foreach (var tag in _recipe.sensoryTags)
             {
-                _events.Add(new DemoEvent { tag = tag, displayName = tag, isBag = false });
+                _events.Add(new DemoEvent { tag = tag, displayName = tag, isBag = false, threshold = GetThreshold(tag) });
             }
 
             _eventCenters.Clear();
             for (var i = 0; i < _events.Count; i++)
             {
                 _eventCenters.Add(32f + i * 14f);
+            }
+        }
+
+        private static float GetThreshold(string tag)
+        {
+            switch (tag)
+            {
+                case "脆": return 0.6f;
+                case "爆浆": return 0.75f;
+                case "拉丝": return 0.55f;
+                case "软糯": return 0.35f;
+                case "闪": return 0.45f;
+                default: return 0.5f;
             }
         }
 
@@ -376,15 +499,19 @@ namespace SqueezeDemo
             _comboCount = 0;
             _comboBonus = 0;
             _pressure = 0f;
+            _pressing = false;
+            _squeezeAmount = 0f;
+            _maxSqueeze = 0f;
             _runStartTime = Time.time;
             _phase = Phase.Squeezing;
 
             _ui.ShowQte();
+            _ui.SetGaugeVisible(false);
+            _ui.SetHint("按住捏捏并拖动受力点；松手回弹，15 秒后自动评分");
             _ui.SetCombo(0, 0);
             _ui.SetFeedback(string.Empty, Color.white);
-            _ui.SetGauge(0f, 0f, 0f, 0f, 0f);
-            _ui.SetEventName(_events[0].displayName);
-            BeginEvent();
+            _ui.SetEventName("自由试捏");
+            _ui.SetRecTime(0f);
         }
 
         private void BackToConfig()
@@ -422,13 +549,175 @@ namespace SqueezeDemo
 
             if (_phase == Phase.Squeezing)
             {
-                UpdateQte();
+                UpdateFreeSqueeze();
                 _ui.SetRecTime(Time.time - _runStartTime);
             }
             else
             {
                 _body.SetPressure(0f);
             }
+        }
+
+        private void UpdateFreeSqueeze()
+        {
+            var down = Input.GetMouseButton(0);
+
+            if (down)
+            {
+                RaycastHit hit;
+                if (TryGetSqueezeHit(out hit))
+                {
+                    if (!_pressing)
+                    {
+                        _pressing = true;
+                        StartLoops();
+                    }
+
+                    _hitPoint = hit.point;
+                    _hitNormal = hit.normal;
+                    _body.SetContactLocal(_bun.transform.InverseTransformPoint(hit.point));
+                    UpdateFinger();
+                }
+            }
+            else if (_pressing)
+            {
+                _pressing = false;
+                _body.TriggerWobble(0.12f + 0.12f * _squeezeAmount);
+                if (_finger != null) _finger.SetActive(false);
+            }
+
+            var target = _pressing ? 1f : 0f;
+            var speed = _pressing ? 1.1f : 3.2f;
+            _squeezeAmount = Mathf.MoveTowards(_squeezeAmount, target, Time.deltaTime * speed);
+            _maxSqueeze = Mathf.Max(_maxSqueeze, _squeezeAmount);
+            _body.SetPressure(_squeezeAmount);
+
+            UpdateLoops();
+            TriggerEvents();
+
+            if (Time.time - _runStartTime >= SqueezeSessionSeconds)
+            {
+                FinishFreeSqueeze();
+            }
+        }
+
+        private bool TryGetSqueezeHit(out RaycastHit hit)
+        {
+            var ray = _camera.ScreenPointToRay(Input.mousePosition);
+            return Physics.Raycast(ray, out hit, 100f, 1 << SqueezeLayer, QueryTriggerInteraction.Collide);
+        }
+
+        private void UpdateFinger()
+        {
+            if (_finger == null) return;
+            _finger.SetActive(true);
+            var pressOffset = 0.18f - 0.06f * _squeezeAmount;
+            _finger.transform.position = _hitPoint + _hitNormal * pressOffset;
+            _finger.transform.rotation = Quaternion.FromToRotation(Vector3.up, _hitNormal);
+        }
+
+        private void TriggerEvents()
+        {
+            foreach (var evt in _events)
+            {
+                if (evt.triggered) continue;
+                if (_squeezeAmount < evt.threshold) continue;
+
+                evt.triggered = true;
+                _results.Add(new EventResult
+                {
+                    displayName = evt.displayName,
+                    hit = true,
+                    perfect = false,
+                    points = 18
+                });
+                _ui.SetFeedback(evt.displayName + "！", new Color(1f, 0.86f, 0.35f, 1f));
+                PlayEvent(evt, true);
+            }
+        }
+
+        private void FinishFreeSqueeze()
+        {
+            _phase = Phase.Result;
+            _pressing = false;
+            _body.SetPressure(0f);
+            if (_finger != null) _finger.SetActive(false);
+            StopLoops();
+
+            var triggered = _results.Count;
+            var score = Mathf.Min(100, 10 + triggered * 18 + Mathf.RoundToInt(Mathf.Clamp01(_maxSqueeze) * 18f));
+            var grade = score >= 90 ? "S" : score >= 75 ? "A" : score >= 60 ? "B" : "C";
+            var price = Mathf.RoundToInt(_recipe.baseValue * (0.8f + 0.005f * score));
+
+            var names = new List<string>();
+            foreach (var result in _results) names.Add(result.displayName);
+
+            var details = new StringBuilder();
+            details.AppendLine("最大挤压强度：" + Mathf.RoundToInt(_maxSqueeze * 100f) + "%");
+            details.AppendLine("触发爽点：" + (names.Count > 0 ? string.Join("、", names.ToArray()) : "无"));
+            details.AppendLine("试捏时长：" + Mathf.RoundToInt(Mathf.Min(SqueezeSessionSeconds, Time.time - _runStartTime)) + " 秒");
+            details.AppendLine("配料：" + _recipe.filling.name + " / " + _recipe.addon.name + " / " + _recipe.deco.name + " / " + _recipe.bag.name);
+            details.AppendLine("临时评分 = 10 + 18 × 触发爽点数 + 18 × 最大挤压强度");
+            details.AppendLine("S = " + score);
+
+            _ui.SetResult("试捏评分 " + score + " / 等级 " + grade, details.ToString(), "建议单价：" + price + " 金");
+            _ui.ShowResult();
+        }
+
+        private void StartLoops()
+        {
+            if (_loops == null || _loopsPlaying) return;
+
+            AudioClip bagClip;
+            AudioClip materialClip;
+            _loops.TryGetValue(_recipe.bag.bagSound == "muffled" ? "bag_muffled" : "bag_crisp", out bagClip);
+            var materialKey = _recipe.sensoryTags.Count > 0 ? _recipe.sensoryTags[0] : "软糯";
+            if (!_loops.TryGetValue(materialKey, out materialClip))
+            {
+                _loops.TryGetValue("软糯", out materialClip);
+            }
+
+            if (bagClip != null)
+            {
+                _bagLoopSource.clip = bagClip;
+                _bagLoopSource.volume = 0f;
+                _bagLoopSource.Play();
+            }
+            if (materialClip != null)
+            {
+                _materialLoopSource.clip = materialClip;
+                _materialLoopSource.volume = 0f;
+                _materialLoopSource.Play();
+            }
+            _loopsPlaying = true;
+        }
+
+        private void UpdateLoops()
+        {
+            if (!_loopsPlaying) return;
+            _bagLoopSource.volume = _squeezeAmount * 0.22f;
+            _materialLoopSource.volume = _squeezeAmount * 0.28f;
+            _materialLoopSource.pitch = 0.85f + _squeezeAmount * 0.25f;
+
+            if (!_pressing && _squeezeAmount < 0.01f)
+            {
+                StopLoops();
+            }
+        }
+
+        private void StopLoops()
+        {
+            if (_bagLoopSource != null)
+            {
+                _bagLoopSource.volume = 0f;
+                _bagLoopSource.Stop();
+            }
+            if (_materialLoopSource != null)
+            {
+                _materialLoopSource.volume = 0f;
+                _materialLoopSource.Stop();
+            }
+            _loopsPlaying = false;
         }
 
         private void UpdateQte()

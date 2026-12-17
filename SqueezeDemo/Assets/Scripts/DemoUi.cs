@@ -24,9 +24,11 @@ namespace SqueezeDemo
         public Text feedbackText;
         public Text recText;
 
+        public GameObject gaugeRoot;
         public Image gaugeFill;
         public Image gaugeZone;
         public Image gaugePerfect;
+        public Text gaugeHintText;
 
         public Text resultScoreText;
         public Text resultDetailsText;
@@ -283,6 +285,7 @@ namespace SqueezeDemo
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 86f),
                 new Vector2(760f, 34f));
             gaugeBackground.raycastTarget = false;
+            gaugeRoot = gaugeBackground.gameObject;
 
             gaugeFill = CreateStretchImage("GaugeFill", gaugeBackground.transform, new Color(0.35f, 0.8f, 1f, 0.45f));
             gaugeFill.type = Image.Type.Filled;
@@ -302,10 +305,10 @@ namespace SqueezeDemo
             gaugePerfect.rectTransform.offsetMin = Vector2.zero;
             gaugePerfect.rectTransform.offsetMax = Vector2.zero;
 
-            CreateText("GaugeHint", qtePanel.transform, "按住鼠标左键控制压力，进入爽点区后松开", 20,
+            gaugeHintText = CreateText("GaugeHint", qtePanel.transform, "按住捏捏并拖动，松手回弹", 20,
                 new Color(0.88f, 0.88f, 0.95f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 32f),
-                new Vector2(900f, 40f));
+                new Vector2(1100f, 40f));
         }
 
         private void BuildResultPanel(Action onRetry, Action onBack)
@@ -396,6 +399,16 @@ namespace SqueezeDemo
         public void SetRecTime(float seconds)
         {
             recText.text = "● REC  " + seconds.ToString("0.0") + "s";
+        }
+
+        public void SetGaugeVisible(bool visible)
+        {
+            if (gaugeRoot != null) gaugeRoot.SetActive(visible);
+        }
+
+        public void SetHint(string hint)
+        {
+            if (gaugeHintText != null) gaugeHintText.text = hint;
         }
 
         public void SetGauge(float pressure, float low, float high, float perfectLow, float perfectHigh)

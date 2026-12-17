@@ -8,6 +8,8 @@
 [Ss]queezeDemo/[Uu]ser[Ss]ettings/
 [Ss]queezeDemo/[Mm]emoryCaptures/
 [Ss]queezeDemo/[Rr]ecordings/
+[Ss]queezeDemo/Assets/_Recovery/
+[Ss]queezeDemo/Assets/_Recovery.meta
 
 # IDE / generated project files
 .vs/
